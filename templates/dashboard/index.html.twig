@@ -1,0 +1,124 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Dashboard — App Treino{% endblock %}
+
+{% block head %}<meta name="turbo-cache-control" content="no-cache">{% endblock %}
+
+{% block body %}
+<div class="mb-6 flex items-center justify-between">
+    <h1 class="text-2xl font-bold text-gray-900">Dashboard PMC</h1>
+    <div class="flex gap-2">
+        <a href="{{ path('app_event_new') }}" class="bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+            + Novo Evento
+        </a>
+        <a href="{{ path('app_training_new') }}" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+            + Novo Treino
+        </a>
+    </div>
+</div>
+
+{# PMC stat cards #}
+<div class="grid grid-cols-3 gap-4 mb-6">
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+        <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">CTL — Fitness</p>
+        <p class="mt-1 text-3xl font-bold text-blue-600">{{ stats.ctl|number_format(1) }}</p>
+        <p class="mt-1 text-xs text-gray-400">Média 42 dias</p>
+    </div>
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+        <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">ATL — Fadiga</p>
+        <p class="mt-1 text-3xl font-bold text-red-500">{{ stats.atl|number_format(1) }}</p>
+        <p class="mt-1 text-xs text-gray-400">Média 7 dias</p>
+    </div>
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+        <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">TSB — Forma</p>
+        <p class="mt-1 text-3xl font-bold {{ stats.tsb >= 0 ? 'text-emerald-600' : 'text-orange-500' }}">
+            {{ stats.tsb > 0 ? '+' : '' }}{{ stats.tsb|number_format(1) }}
+        </p>
+        <p class="mt-1 text-xs text-gray-400">CTL − ATL (anteontem)</p>
+    </div>
+</div>
+
+{# Date range filter #}
+<form method="get" class="mb-4 flex items-center gap-3">
+    <label class="text-sm text-gray-600">De:</label>
+    <input type="date" name="start" value="{{ startDate|date('Y-m-d') }}"
+           class="border border-gray-300 bg-white rounded-lg px-3 py-1.5 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-colors">
+    <label class="text-sm text-gray-600">Até:</label>
+    <input type="date" name="end" value="{{ endDate|date('Y-m-d') }}"
+           class="border border-gray-300 bg-white rounded-lg px-3 py-1.5 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-colors">
+    <button type="submit" class="bg-gray-700 hover:bg-gray-800 text-white px-4 py-1.5 rounded text-sm transition-colors">
+        Filtrar
+    </button>
+</form>
+
+{# PMC Chart #}
+<div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-8">
+    {{ render_chart(chart, {'style': 'height: 320px'}) }}
+</div>
+
+{# Upcoming events in range #}
+{% if events is not empty %}
+<div class="bg-white rounded-xl shadow-sm border border-gray-100 mb-8">
+    <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+        <h2 class="font-semibold text-gray-800">Eventos no Período</h2>
+        <a href="{{ path('app_event_index') }}" class="text-sm text-blue-600 hover:underline">Gerenciar</a>
+    </div>
+    <div class="px-6 py-4 flex flex-wrap gap-3">
+        {% for event in events %}
+            <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium border"
+                  style="border-color: {{ event.color }}; color: {{ event.color }}">
+                <span class="w-2 h-2 rounded-full flex-shrink-0" style="background: {{ event.color }}"></span>
+                {{ event.date|date('d/m') }} — {{ event.name }}
+            </span>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+{# Recent trainings #}
+<div class="bg-white rounded-xl shadow-sm border border-gray-100">
+    <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+        <h2 class="font-semibold text-gray-800">Treinos Recentes</h2>
+        <a href="{{ path('app_training_index') }}" class="text-sm text-blue-600 hover:underline">Ver todos</a>
+    </div>
+    {% if recentTrainings is empty %}
+        <p class="px-6 py-8 text-center text-gray-400 text-sm">Nenhum treino registrado ainda.</p>
+    {% else %}
+        <table class="w-full text-sm">
+            <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
+                <tr>
+                    <th class="px-6 py-3 text-left">Data</th>
+                    <th class="px-6 py-3 text-left">Tipo</th>
+                    <th class="px-6 py-3 text-right">Duração</th>
+                    <th class="px-6 py-3 text-right">Distância</th>
+                    <th class="px-6 py-3 text-right">TSS</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-50">
+                {% for training in recentTrainings %}
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="px-6 py-3">
+                            <a href="{{ path('app_training_show', {id: training.id}) }}" class="text-blue-600 hover:underline">
+                                {{ training.date|date('d/m/Y') }}
+                            </a>
+                        </td>
+                        <td class="px-6 py-3">
+                            <span class="inline-flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full" style="background: {{ training.trainingType.color }}"></span>
+                                {{ training.trainingType.name }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-3 text-right">{{ training.durationMinutes }} min</td>
+                        <td class="px-6 py-3 text-right">
+                            {% if training.distanceMeters > 0 %}
+                                {{ (training.distanceMeters / 1000)|number_format(1) }} km
+                            {% else %}—{% endif %}
+                        </td>
+                        <td class="px-6 py-3 text-right font-medium">{{ training.tss|number_format(1) }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+</div>
+{% endblock %}

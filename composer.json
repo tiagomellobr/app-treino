@@ -1,0 +1,74 @@
+{
+    "name": "app/treino",
+    "description": "Sistema de monitoramento de treinos de natacao",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.4",
+        "ext-ctype": "*",
+        "ext-iconv": "*",
+        "tdmsistemasweb/core-bundle": "^1.0",
+        "doctrine/doctrine-bundle": "^3.2",
+        "doctrine/doctrine-migrations-bundle": "^4.0",
+        "doctrine/orm": "~3.6",
+        "easycorp/easyadmin-bundle": "~5.0",
+        "symfony/asset": "7.4.*",
+        "symfony/asset-mapper": "7.4.*",
+        "symfony/console": "7.4.*",
+        "symfony/dotenv": "7.4.*",
+        "symfony/flex": "^2",
+        "symfony/form": "7.4.*",
+        "symfony/framework-bundle": "7.4.*",
+        "symfony/mailer": "7.4.*",
+        "symfony/messenger": "7.4.*",
+        "symfony/runtime": "7.4.*",
+        "symfony/security-bundle": "7.4.*",
+        "symfony/stimulus-bundle": "~3.0",
+        "symfony/twig-bundle": "7.4.*",
+        "symfony/ux-chartjs": "*",
+        "symfony/ux-turbo": "~3.0",
+        "symfony/validator": "7.4.*",
+        "symfonycasts/reset-password-bundle": "*",
+        "symfonycasts/tailwind-bundle": "*",
+        "symfonycasts/verify-email-bundle": "*"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^13.1",
+        "symfony/browser-kit": "7.4.*",
+        "symfony/maker-bundle": "*",
+        "symfony/web-profiler-bundle": "7.4.*"
+    },
+    "config": {
+        "allow-plugins": {
+            "php-http/discovery": true,
+            "symfony/flex": true,
+            "symfony/runtime": true
+        },
+        "sort-packages": true
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "App\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "auto-scripts": {
+            "cache:clear": "symfony-cmd",
+            "assets:install %PUBLIC_DIR%": "symfony-cmd",
+            "importmap:install": "symfony-cmd"
+        },
+        "post-install-cmd": ["@auto-scripts"],
+        "post-update-cmd": ["@auto-scripts"]
+    },
+    "extra": {
+        "symfony": {
+            "allow-contrib": false,
+            "require": "7.4.*"
+        }
+    }
+}

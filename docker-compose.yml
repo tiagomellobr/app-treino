@@ -1,0 +1,48 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/frankenphp/Dockerfile
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    environment:
+      APP_ENV: "${APP_ENV:-prod}"
+      APP_SECRET: "${APP_SECRET}"
+      DATABASE_URL: "postgresql://app:app@db:5432/app_treino?serverVersion=16&charset=utf8"
+      MAILER_DSN: "${MAILER_DSN:-null://null}"
+      MESSENGER_TRANSPORT_DSN: "doctrine://default?auto_setup=0"
+      REGISTRATION_ENABLED: "${REGISTRATION_ENABLED:-true}"
+      RECAPTCHA_SITE_KEY: "${RECAPTCHA_SITE_KEY:-}"
+      RECAPTCHA_SECRET_KEY: "${RECAPTCHA_SECRET_KEY:-}"
+      DEFAULT_URI: "${DEFAULT_URI:-http://localhost}"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: app_treino
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app_treino"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:

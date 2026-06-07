@@ -1,0 +1,9 @@
+twig:
+    form_themes:
+        - 'form/layout.html.twig'
+    default_path: '%kernel.project_dir%/templates'
+    globals:
+        app_name: 'App Treino'
+        registration_enabled: '%env(bool:REGISTRATION_ENABLED)%'
+        recaptcha_site_key: '%env(RECAPTCHA_SITE_KEY)%'
+        google_analytics_id: '%env(GOOGLE_ANALYTICS_ID)%'

@@ -1,0 +1,57 @@
+{% extends 'base.html.twig' %}
+{% block title %}Treino {{ training.date|date('d/m/Y') }}{% endblock %}
+
+{% block body %}
+<div class="max-w-lg">
+    <div class="flex items-center gap-4 mb-6">
+        <a href="{{ path('app_training_index') }}" class="text-gray-400 hover:text-gray-600 transition-colors">&larr;</a>
+        <h1 class="text-2xl font-bold text-gray-900">Treino {{ training.date|date('d/m/Y') }}</h1>
+    </div>
+
+    <div class="bg-white rounded-xl border border-gray-100 shadow-sm divide-y divide-gray-50">
+        <div class="px-6 py-4 flex justify-between">
+            <span class="text-sm text-gray-500">Tipo</span>
+            <span class="text-sm font-medium flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-full" style="background: {{ training.trainingType.color }}"></span>
+                {{ training.trainingType.name }}
+            </span>
+        </div>
+        <div class="px-6 py-4 flex justify-between">
+            <span class="text-sm text-gray-500">Duração</span>
+            <span class="text-sm font-medium">{{ training.durationMinutes }} min</span>
+        </div>
+        <div class="px-6 py-4 flex justify-between">
+            <span class="text-sm text-gray-500">Distância</span>
+            <span class="text-sm font-medium">
+                {% if training.distanceMeters > 0 %}{{ (training.distanceMeters / 1000)|number_format(1) }} km{% else %}—{% endif %}
+            </span>
+        </div>
+        <div class="px-6 py-4 flex justify-between">
+            <span class="text-sm text-gray-500">TSS</span>
+            <span class="text-sm font-bold text-blue-600">{{ training.tss|number_format(1) }}</span>
+        </div>
+        <div class="px-6 py-4 flex justify-between">
+            <span class="text-sm text-gray-500">Fator de Intensidade (IF)</span>
+            <span class="text-sm font-medium">{{ training.trainingType.intensityFactor }}</span>
+        </div>
+        {% if training.notes %}
+            <div class="px-6 py-4">
+                <p class="text-sm text-gray-500 mb-1">Observações</p>
+                <p class="text-sm text-gray-800">{{ training.notes }}</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="mt-4 flex gap-3">
+        <a href="{{ path('app_training_edit', {id: training.id}) }}"
+           class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+            Editar
+        </a>
+        <form method="post" action="{{ path('app_training_delete', {id: training.id}) }}"
+              onsubmit="return confirm('Remover este treino?')">
+            <input type="hidden" name="_token" value="{{ csrf_token('delete-training-' ~ training.id) }}">
+            <button type="submit" class="text-sm text-red-500 hover:text-red-700 px-4 py-2 transition-colors">Remover</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

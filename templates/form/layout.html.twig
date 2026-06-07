@@ -1,0 +1,41 @@
+{% use 'form_div_layout.html.twig' %}
+
+{%- block form_row -%}
+    {%- set row_attr = row_attr|merge({class: row_attr.class|default('mb-5')}) -%}
+    {{- parent() -}}
+{%- endblock form_row -%}
+
+{%- block form_label -%}
+    {%- set label_attr = label_attr|merge({class: label_attr.class|default('block text-sm font-medium text-gray-700 mb-1.5')}) -%}
+    {{- parent() -}}
+{%- endblock form_label -%}
+
+{%- block widget_attributes -%}
+    {%- set attr = attr|merge({class: attr.class|default('block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-colors') ~ (errors|length ? ' border-red-400' : '')}) -%}
+    {{- parent() -}}
+{%- endblock widget_attributes -%}
+
+{%- block choice_widget_collapsed -%}
+    {%- set attr = attr|merge({class: attr.class|default('block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-colors')}) -%}
+    {{- parent() -}}
+{%- endblock choice_widget_collapsed -%}
+
+{%- block form_errors -%}
+    {%- if errors|length > 0 -%}
+        {%- for error in errors -%}
+            <p class="mt-1 text-xs text-red-600">{{ error.message }}</p>
+        {%- endfor -%}
+    {%- endif -%}
+{%- endblock form_errors -%}
+
+{%- block form_help -%}
+    {%- if help is not empty -%}
+        <p class="mt-1 text-xs text-gray-500">
+            {%- if translation_domain is same as(false) -%}
+                {{- help_html is same as(false) ? help : help|raw -}}
+            {%- else -%}
+                {{- help_html is same as(false) ? help|trans(help_translation_parameters, translation_domain) : help|trans(help_translation_parameters, translation_domain)|raw -}}
+            {%- endif -%}
+        </p>
+    {%- endif -%}
+{%- endblock form_help -%}

@@ -1,0 +1,19 @@
+parameters:
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/DependencyInjection/'
+            - '../src/Entity/'
+            - '../src/Kernel.php'
+
+    # Prevent EasyAdmin from discovering the bundle's dashboard so our
+    # DashboardController (App\Controller\Admin\DashboardController) is
+    # the single dashboard and can include TrainingType in the sidebar.
+    TdmSistemasWeb\CoreBundle\Controller\Admin\DashboardController:
+        autoconfigure: false

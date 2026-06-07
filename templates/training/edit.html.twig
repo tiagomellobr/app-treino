@@ -1,0 +1,10 @@
+{% extends 'base.html.twig' %}
+{% block title %}Editar Treino{% endblock %}
+{% block body %}
+<div class="max-w-2xl">
+    <h1 class="text-2xl font-bold text-gray-900 mb-6">Editar Treino — {{ training.date|date('d/m/Y') }}</h1>
+    <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-6">
+        {{ include('training/_form.html.twig') }}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends 'base.html.twig' %}
+{% block title %}Editar Tipo de Treino{% endblock %}
+{% block body %}
+<div class="max-w-lg">
+    <h1 class="text-2xl font-bold text-gray-900 mb-6">Editar — {{ trainingType.name }}</h1>
+    <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-6">
+        {{ include('training_type/_form.html.twig') }}
+    </div>
+</div>
+{% endblock %}
