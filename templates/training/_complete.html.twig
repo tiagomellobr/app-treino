@@ -1,0 +1,6 @@
+{% if training.planned and training.date <= date('today') %}
+<form method="post" action="{{ path('app_training_complete', {id: training.id}) }}" class="inline">
+    <input type="hidden" name="_token" value="{{ csrf_token('complete-training-' ~ training.id) }}">
+    <button type="submit" class="text-sm text-emerald-600 hover:text-emerald-800 font-medium transition-colors">Marcar como realizado</button>
+</form>
+{% endif %}

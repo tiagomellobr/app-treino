@@ -47,6 +47,10 @@ class Training
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $notes = null;
 
+    /** Planned sessions only feed the projected PMC lines until marked as done. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $planned = false;
+
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
 
@@ -100,6 +104,9 @@ class Training
 
     public function getNotes(): ?string { return $this->notes; }
     public function setNotes(?string $notes): static { $this->notes = $notes; return $this; }
+
+    public function isPlanned(): bool { return $this->planned; }
+    public function setPlanned(bool $planned): static { $this->planned = $planned; return $this; }
 
     public function getCreatedAt(): \DateTimeImmutable { return $this->createdAt; }
     public function getUpdatedAt(): \DateTimeImmutable { return $this->updatedAt; }

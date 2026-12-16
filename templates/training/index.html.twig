@@ -36,6 +36,7 @@
                                 <span class="w-2 h-2 rounded-full" style="background: {{ training.trainingType.color }}"></span>
                                 {{ training.trainingType.name }}
                             </span>
+                            {% if training.planned %}<span class="ml-2 px-2 py-0.5 rounded-full text-xs font-medium bg-violet-100 text-violet-700">Planejado</span>{% endif %}
                         </td>
                         <td class="px-6 py-3 text-right">{{ training.durationMinutes }} min</td>
                         <td class="px-6 py-3 text-right">
@@ -45,6 +46,7 @@
                         </td>
                         <td class="px-6 py-3 text-right font-medium">{{ training.tss|number_format(1) }}</td>
                         <td class="px-6 py-3 text-right space-x-3">
+                            {{ include('training/_complete.html.twig') }}
                             <a href="{{ path('app_training_show', {id: training.id}) }}" class="text-gray-500 hover:text-blue-600 transition-colors">Ver</a>
                             <a href="{{ path('app_training_edit', {id: training.id}) }}" class="text-gray-500 hover:text-blue-600 transition-colors">Editar</a>
                             <form method="post" action="{{ path('app_training_delete', {id: training.id}) }}" class="inline"

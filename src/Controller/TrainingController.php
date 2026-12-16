@@ -49,7 +49,7 @@ class TrainingController extends AbstractController
             $em->persist($training);
             $em->flush();
 
-            $this->addFlash('success', sprintf('Treino registrado. TSS: %.1f', (float) $training->getTss()));
+            $this->addFlash('success', sprintf($training->isPlanned() ? 'Treino planejado. TSS previsto: %.1f' : 'Treino registrado. TSS: %.1f', (float) $training->getTss()));
             return $this->redirectToRoute('app_training_index');
         }
 
@@ -88,6 +88,24 @@ class TrainingController extends AbstractController
             'form'     => $form,
             'training' => $training,
         ]);
+    }
+
+    #[Route('/{id}/complete', name: 'complete', methods: ['POST'])]
+    public function complete(int $id, Request $request, EntityManagerInterface $em, TrainingRepository $repo): Response
+    {
+        $training = $repo->findOneByUserAndId($this->getUser(), $id);
+        if (!$training) {
+            throw $this->createNotFoundException();
+        }
+
+        if ($this->isCsrfTokenValid('complete-training-' . $id, $request->request->getString('_token'))
+            && $training->getDate() <= new \DateTimeImmutable('today')) {
+            $training->setPlanned(false);
+            $em->flush();
+            $this->addFlash('success', 'Treino marcado como realizado.');
+        }
+
+        return $this->redirectToRoute('app_training_index');
     }
 
     #[Route('/{id}/delete', name: 'delete', methods: ['POST'])]

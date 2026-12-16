@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Entity\Training;
 use App\Repository\EventRepository;
 use App\Repository\TrainingRepository;
 use App\Service\PMCService;
@@ -31,20 +32,27 @@ class DashboardController extends AbstractController
         if ($request->query->has('end')) {
             try { $endDate = new \DateTimeImmutable($request->query->getString('end')); } catch (\Exception) {}
         }
+        $allTrainings = $trainingRepository->findAllByUser($user);
+        $done         = array_filter($allTrainings, static fn (Training $t) => !$t->isPlanned());
+        // Overdue planned sessions never happened, so they are left out of the projection.
+        $upcoming     = array_filter($allTrainings, static fn (Training $t) => $t->isPlanned() && $t->getDate() >= $today);
+
         if (!isset($endDate)) {
             $latestEvent = $eventRepository->findLatestFutureByUser($user);
-            $endDate = $latestEvent !== null
-                ? $latestEvent->getDate()->modify('+1 day')
-                : $today;
+            $horizon = array_map(static fn (Training $t) => $t->getDate(), $upcoming);
+            if ($latestEvent !== null) {
+                $horizon[] = $latestEvent->getDate();
+            }
+            $endDate = $horizon ? max($horizon)->modify('+1 day') : $today;
         }
 
         if ($request->query->has('start')) {
             try { $startDate = new \DateTimeImmutable($request->query->getString('start')); } catch (\Exception) {}
         }
         $startDate ??= $endDate->modify('-90 days');
-        $allTrainings = $trainingRepository->findAllByUser($user);
-        $pmcData      = $pmcService->calculate($allTrainings, $startDate, $endDate);
-        $stats        = $pmcService->getCurrentStats($allTrainings);
+        $pmcData      = $pmcService->calculate($done, $startDate, $endDate);
+        $projected    = $pmcService->calculate(array_merge($done, $upcoming), $startDate, $endDate);
+        $stats        = $pmcService->getCurrentStats($done);
         $events       = $eventRepository->findByUserInRange($user, $startDate, $endDate);
 
         $annotations = [];
@@ -66,39 +74,43 @@ class DashboardController extends AbstractController
             ];
         }
 
+        // Actual lines stop today; projected lines start yesterday so both connect.
+        $todayKey     = $today->format('Y-m-d');
+        $yesterdayKey = $today->modify('-1 day')->format('Y-m-d');
+        $actual = static fn (string $metric) => array_map(
+            static fn (array $day) => $day['date'] <= $todayKey ? $day[$metric] : null,
+            $pmcData,
+        );
+        $forecast = static fn (string $metric) => array_map(
+            static fn (array $day) => $day['date'] >= $yesterdayKey ? $day[$metric] : null,
+            $projected,
+        );
+        $line = static fn (string $label, array $data, string $color, array $extra = []) => $extra + [
+            'label'           => $label,
+            'data'            => $data,
+            'borderColor'     => $color,
+            'backgroundColor' => $color,
+            'fill'            => false,
+            'tension'         => 0.4,
+            'pointRadius'     => 0,
+        ];
+
+        $datasets = [
+            $line('CTL — Fitness', $actual('ctl'), '#3B82F6', ['fill' => true, 'backgroundColor' => 'rgba(59,130,246,0.12)']),
+            $line('ATL — Fadiga', $actual('atl'), '#EF4444', ['fill' => true, 'backgroundColor' => 'rgba(239,68,68,0.12)']),
+            $line('TSB — Forma', $actual('tsb'), '#10B981', ['borderDash' => [5, 3]]),
+        ];
+        if ($upcoming) {
+            $dashed = ['borderDash' => [2, 3]];
+            $datasets[] = $line('CTL planejado', $forecast('ctl'), '#8B5CF6', $dashed);
+            $datasets[] = $line('ATL planejado', $forecast('atl'), '#F59E0B', $dashed);
+            $datasets[] = $line('TSB planejado', $forecast('tsb'), '#64748B', $dashed);
+        }
+
         $chart = $chartBuilder->createChart(Chart::TYPE_LINE);
         $chart->setData([
             'labels'   => array_column($pmcData, 'date'),
-            'datasets' => [
-                [
-                    'label'           => 'CTL — Fitness',
-                    'data'            => array_column($pmcData, 'ctl'),
-                    'borderColor'     => '#3B82F6',
-                    'backgroundColor' => 'rgba(59,130,246,0.12)',
-                    'fill'            => true,
-                    'tension'         => 0.4,
-                    'pointRadius'     => 0,
-                ],
-                [
-                    'label'           => 'ATL — Fadiga',
-                    'data'            => array_column($pmcData, 'atl'),
-                    'borderColor'     => '#EF4444',
-                    'backgroundColor' => 'rgba(239,68,68,0.12)',
-                    'fill'            => true,
-                    'tension'         => 0.4,
-                    'pointRadius'     => 0,
-                ],
-                [
-                    'label'           => 'TSB — Forma',
-                    'data'            => array_column($pmcData, 'tsb'),
-                    'borderColor'     => '#10B981',
-                    'backgroundColor' => 'rgba(16,185,129,0.0)',
-                    'fill'            => false,
-                    'tension'         => 0.4,
-                    'pointRadius'     => 0,
-                    'borderDash'      => [5, 3],
-                ],
-            ],
+            'datasets' => $datasets,
         ]);
         $chart->setOptions([
             'responsive'  => true,
@@ -114,7 +126,7 @@ class DashboardController extends AbstractController
             ],
         ]);
 
-        $recentTrainings = $trainingRepository->findByUser($user, limit: 10);
+        $recentTrainings = $trainingRepository->findRecentDoneByUser($user, limit: 10);
 
         return $this->render('dashboard/index.html.twig', [
             'chart'           => $chart,

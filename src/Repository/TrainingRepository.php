@@ -28,6 +28,19 @@ class TrainingRepository extends ServiceEntityRepository
             ->getResult();
     }
 
+    /** @return Training[] completed sessions only, newest first */
+    public function findRecentDoneByUser(User $user, int $limit = 10): array
+    {
+        return $this->createQueryBuilder('t')
+            ->andWhere('t.user = :user')
+            ->andWhere('t.planned = false')
+            ->setParameter('user', $user)
+            ->orderBy('t.date', 'DESC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
+
     /** @return Training[] ordered DESC for display */
     public function findByUser(User $user, int $limit = 10): array
     {

@@ -55,7 +55,7 @@ class PMCService
 
         $ctl = 0.0;
         $atl = 0.0;
-        $current = $earliestDate;
+        $current = min($earliestDate, $displayStart);
         $result = [];
 
         while ($current <= $displayEnd) {
