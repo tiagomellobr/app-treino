@@ -6,6 +6,7 @@ use App\Entity\Training;
 use App\Repository\EventRepository;
 use App\Repository\TrainingRepository;
 use App\Service\PMCService;
+use App\Service\TrainingAnalysisService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -24,6 +25,7 @@ class DashboardController extends AbstractController
         TrainingRepository $trainingRepository,
         EventRepository $eventRepository,
         PMCService $pmcService,
+        TrainingAnalysisService $analysisService,
         ChartBuilderInterface $chartBuilder,
     ): Response {
         $user  = $this->getUser();
@@ -128,6 +130,15 @@ class DashboardController extends AbstractController
 
         $recentTrainings = $trainingRepository->findRecentDoneByUser($user, limit: 10);
 
+        $overdueCount = count(array_filter($allTrainings, static fn (Training $t) => $t->isPlanned() && $t->getDate() < $today));
+        $analysis = $analysisService->analyze(
+            $done,
+            $upcoming,
+            $overdueCount,
+            $eventRepository->findNextFutureByUser($user),
+            $today,
+        );
+
         return $this->render('dashboard/index.html.twig', [
             'chart'           => $chart,
             'pmcData'         => $pmcData,
@@ -136,6 +147,7 @@ class DashboardController extends AbstractController
             'recentTrainings' => $recentTrainings,
             'stats'           => $stats,
             'events'          => $events,
+            'analysis'        => $analysis,
         ]);
     }
 }

@@ -56,6 +56,8 @@
     {{ render_chart(chart, {'style': 'height: 320px'}) }}
 </div>
 
+{{ include('dashboard/_analysis.html.twig') }}
+
 {# Upcoming events in range #}
 {% if events is not empty %}
 <div class="bg-white rounded-xl shadow-sm border border-gray-100 mb-8">

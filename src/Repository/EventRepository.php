@@ -56,6 +56,19 @@ class EventRepository extends ServiceEntityRepository
             ->getOneOrNullResult();
     }
 
+    public function findNextFutureByUser(User $user): ?Event
+    {
+        return $this->createQueryBuilder('e')
+            ->andWhere('e.user = :user')
+            ->andWhere('e.date >= :today')
+            ->setParameter('user', $user)
+            ->setParameter('today', new \DateTimeImmutable('today'))
+            ->orderBy('e.date', 'ASC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
     public function findOneByUserAndId(User $user, int $id): ?Event
     {
         return $this->createQueryBuilder('e')
