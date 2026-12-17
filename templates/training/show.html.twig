@@ -1,59 +1,264 @@
 {% extends 'base.html.twig' %}
 {% block title %}Treino {{ training.date|date('d/m/Y') }}{% endblock %}
 
+{% block head %}<meta name="turbo-cache-control" content="no-cache">{% endblock %}
+
+{% set toneBox = {
+    good:    'bg-emerald-50 border-emerald-200 text-emerald-800',
+    neutral: 'bg-gray-50 border-gray-200 text-gray-700',
+    info:    'bg-sky-50 border-sky-200 text-sky-800',
+    warn:    'bg-amber-50 border-amber-200 text-amber-800',
+    danger:  'bg-red-50 border-red-200 text-red-800',
+} %}
+{% set toneDot = {
+    good: 'bg-emerald-500', neutral: 'bg-gray-400', info: 'bg-sky-500', warn: 'bg-amber-500', danger: 'bg-red-500',
+} %}
+
+{% macro signed(v) %}{{ v > 0 ? '+' : '' }}{{ v|number_format(1) }}{% endmacro %}
+
 {% block body %}
-<div class="max-w-lg">
-    <div class="flex items-center gap-4 mb-6">
+{% set a = analysis %}
+{% set type = training.trainingType %}
+
+{# Header #}
+<div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-4">
         <a href="{{ path('app_training_index') }}" class="text-gray-400 hover:text-gray-600 transition-colors">&larr;</a>
-        <h1 class="text-2xl font-bold text-gray-900">Treino {{ training.date|date('d/m/Y') }}</h1>
-        {% if training.planned %}<span class="ml-2 px-2 py-0.5 rounded-full text-xs font-medium bg-violet-100 text-violet-700">Planejado</span>{% endif %}
+        <div>
+            <div class="flex items-center gap-2">
+                <h1 class="text-2xl font-bold text-gray-900">{{ type.name }}</h1>
+                {% if training.planned %}<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-violet-100 text-violet-700">Planejado</span>{% endif %}
+            </div>
+            <p class="text-sm text-gray-500 flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full" style="background: {{ type.color }}"></span>
+                {{ training.date|date('d/m/Y') }}
+            </p>
+        </div>
+    </div>
+    <div class="flex items-center gap-2 text-sm">
+        {% if a.nav.prev %}
+            <a href="{{ path('app_training_show', {id: a.nav.prev.id}) }}" class="px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors">&larr; {{ a.nav.prev.date|date('d/m') }}</a>
+        {% endif %}
+        {% if a.nav.next %}
+            <a href="{{ path('app_training_show', {id: a.nav.next.id}) }}" class="px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors">{{ a.nav.next.date|date('d/m') }} &rarr;</a>
+        {% endif %}
+    </div>
+</div>
+
+{# Session numbers #}
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+        <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">TSS</p>
+        <p class="mt-1 text-3xl font-bold text-blue-600">{{ training.tss|number_format(1) }}</p>
+        <p class="mt-1 text-xs text-gray-400">IF {{ type.intensityFactor }}</p>
+    </div>
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+        <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Duração</p>
+        <p class="mt-1 text-3xl font-bold text-gray-900">{{ training.durationMinutes }}<span class="text-base font-medium text-gray-400"> min</span></p>
+        {% if a.same.count > 0 %}<p class="mt-1 text-xs text-gray-400">média do tipo: {{ a.same.avgDuration|number_format(0) }} min</p>{% endif %}
+    </div>
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+        <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Distância</p>
+        <p class="mt-1 text-3xl font-bold text-gray-900">
+            {% if training.distanceMeters > 0 %}{{ (training.distanceMeters / 1000)|number_format(2) }}<span class="text-base font-medium text-gray-400"> km</span>{% else %}—{% endif %}
+        </p>
+        {% if a.same.avgDistance %}<p class="mt-1 text-xs text-gray-400">média do tipo: {{ (a.same.avgDistance / 1000)|number_format(1) }} km</p>{% endif %}
+    </div>
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+        <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Ritmo</p>
+        {% if a.pace %}
+            <p class="mt-1 text-3xl font-bold text-gray-900">{{ a.pace.pace }}<span class="text-base font-medium text-gray-400"> {{ a.pace.unit }}</span></p>
+            <p class="mt-1 text-xs text-gray-400">{{ a.pace.kmh|number_format(1) }} km/h</p>
+        {% else %}
+            <p class="mt-1 text-3xl font-bold text-gray-300">—</p>
+            <p class="mt-1 text-xs text-gray-400">sem distância registrada</p>
+        {% endif %}
+    </div>
+</div>
+
+{# Classification #}
+<div class="grid lg:grid-cols-3 gap-4 mb-6">
+    {% for c in [
+        {title: 'Intensidade', data: a.intensity},
+        {title: 'Carga da sessão', data: a.load},
+        {title: 'Carga relativa ao fitness', data: a.relative},
+    ] %}
+        <div class="rounded-xl border px-5 py-4 {{ toneBox[c.data.tone] }}">
+            <p class="text-xs font-semibold uppercase tracking-wider opacity-70">{{ c.title }}</p>
+            <p class="mt-1 text-lg font-bold">{{ c.data.label }}</p>
+            <p class="mt-1 text-sm">{{ c.data.text }}</p>
+            {% if c.data.hours is defined %}<p class="mt-2 text-xs opacity-80">Recuperação estimada: {{ c.data.hours }}</p>{% endif %}
+        </div>
+    {% endfor %}
+</div>
+
+<div class="grid lg:grid-cols-3 gap-6 mb-6">
+    {# Analysis #}
+    <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-gray-100">
+        <div class="px-6 py-4 border-b border-gray-100">
+            <h2 class="font-semibold text-gray-800">Análise da sessão</h2>
+        </div>
+        <div class="p-6">
+            {% if a.insights is empty %}
+                <p class="text-sm text-gray-400">Sessão dentro do esperado — nada a destacar.</p>
+            {% else %}
+                <ul class="space-y-2.5">
+                    {% for item in a.insights %}
+                        <li class="flex gap-2.5 text-sm text-gray-700 leading-relaxed">
+                            <span class="mt-1.5 w-2 h-2 rounded-full flex-shrink-0 {{ toneDot[item[0]] }}"></span>
+                            <span>{{ item[1] }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
     </div>
 
-    <div class="bg-white rounded-xl border border-gray-100 shadow-sm divide-y divide-gray-50">
-        <div class="px-6 py-4 flex justify-between">
-            <span class="text-sm text-gray-500">Tipo</span>
-            <span class="text-sm font-medium flex items-center gap-1.5">
-                <span class="w-3 h-3 rounded-full" style="background: {{ training.trainingType.color }}"></span>
-                {{ training.trainingType.name }}
-            </span>
+    {# PMC before/after #}
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100">
+        <div class="px-6 py-4 border-b border-gray-100">
+            <h2 class="font-semibold text-gray-800">Efeito no PMC</h2>
         </div>
-        <div class="px-6 py-4 flex justify-between">
-            <span class="text-sm text-gray-500">Duração</span>
-            <span class="text-sm font-medium">{{ training.durationMinutes }} min</span>
+        <table class="w-full text-sm">
+            <thead class="text-xs text-gray-500 uppercase">
+                <tr><th class="px-6 py-2 text-left"></th><th class="px-3 py-2 text-right">Antes</th><th class="px-6 py-2 text-right">Depois</th></tr>
+            </thead>
+            <tbody class="divide-y divide-gray-50">
+                <tr>
+                    <td class="px-6 py-2.5 text-gray-600">CTL — Fitness</td>
+                    <td class="px-3 py-2.5 text-right">{{ a.pmc.preCtl|number_format(1) }}</td>
+                    <td class="px-6 py-2.5 text-right font-semibold text-blue-600">{{ a.pmc.postCtl|number_format(1) }}</td>
+                </tr>
+                <tr>
+                    <td class="px-6 py-2.5 text-gray-600">ATL — Fadiga</td>
+                    <td class="px-3 py-2.5 text-right">{{ a.pmc.preAtl|number_format(1) }}</td>
+                    <td class="px-6 py-2.5 text-right font-semibold text-red-500">{{ a.pmc.postAtl|number_format(1) }}</td>
+                </tr>
+                <tr>
+                    <td class="px-6 py-2.5 text-gray-600">TSB — Forma</td>
+                    <td class="px-3 py-2.5 text-right">{{ _self.signed(a.pmc.preTsb) }}</td>
+                    <td class="px-6 py-2.5 text-right font-semibold {{ a.pmc.nextTsb >= 0 ? 'text-emerald-600' : 'text-orange-500' }}">{{ _self.signed(a.pmc.nextTsb) }}</td>
+                </tr>
+            </tbody>
+        </table>
+        <p class="px-6 py-3 text-xs text-gray-400 border-t border-gray-50">
+            "Antes" = entrando no dia; TSB "depois" = forma no dia seguinte.
+            {% if a.pmc.dayTss > training.tss + 0.5 %}Inclui todas as sessões do dia ({{ a.pmc.dayTss|number_format(0) }} TSS).{% endif %}
+        </p>
+    </div>
+</div>
+
+{# PMC window chart #}
+<div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
+    <div class="flex items-center justify-between mb-2">
+        <h2 class="font-semibold text-gray-800">PMC em torno do treino</h2>
+        <span class="text-xs text-gray-400">3 semanas antes · 2 depois · inclui planejados</span>
+    </div>
+    {{ render_chart(chart, {'style': 'height: 260px'}) }}
+</div>
+
+<div class="grid lg:grid-cols-2 gap-6 mb-6">
+    {# Week + event #}
+    <div class="space-y-6">
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+            <h2 class="font-semibold text-gray-800 mb-3">Semana de {{ a.week.start|date('d/m') }}</h2>
+            <div class="grid grid-cols-3 gap-3 text-center">
+                <div class="rounded-lg bg-gray-50 py-3">
+                    <p class="text-xs text-gray-500">TSS da semana</p>
+                    <p class="text-xl font-bold text-gray-900">{{ a.week.tss|number_format(0) }}</p>
+                </div>
+                <div class="rounded-lg bg-gray-50 py-3">
+                    <p class="text-xs text-gray-500">Sessões · horas</p>
+                    <p class="text-xl font-bold text-gray-900">{{ a.week.sessions }} · {{ (a.week.minutes / 60)|number_format(1) }}h</p>
+                </div>
+                <div class="rounded-lg bg-gray-50 py-3">
+                    <p class="text-xs text-gray-500">Peso deste treino</p>
+                    <p class="text-xl font-bold text-gray-900">{{ a.week.share|number_format(0) }}%</p>
+                </div>
+            </div>
         </div>
-        <div class="px-6 py-4 flex justify-between">
-            <span class="text-sm text-gray-500">Distância</span>
-            <span class="text-sm font-medium">
-                {% if training.distanceMeters > 0 %}{{ (training.distanceMeters / 1000)|number_format(1) }} km{% else %}—{% endif %}
-            </span>
-        </div>
-        <div class="px-6 py-4 flex justify-between">
-            <span class="text-sm text-gray-500">TSS</span>
-            <span class="text-sm font-bold text-blue-600">{{ training.tss|number_format(1) }}</span>
-        </div>
-        <div class="px-6 py-4 flex justify-between">
-            <span class="text-sm text-gray-500">Fator de Intensidade (IF)</span>
-            <span class="text-sm font-medium">{{ training.trainingType.intensityFactor }}</span>
-        </div>
-        {% if training.notes %}
-            <div class="px-6 py-4">
-                <p class="text-sm text-gray-500 mb-1">Observações</p>
-                <p class="text-sm text-gray-800">{{ training.notes }}</p>
+
+        {% if a.event %}
+            {% set e = a.event %}
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 border-l-4 p-6" style="border-left-color: {{ e.color }}">
+                <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Impacto no próximo evento</p>
+                <p class="font-semibold text-gray-900">{{ e.name }} <span class="text-gray-400 font-normal">· {{ e.date|date('d/m/Y') }} · {{ e.daysTo == 0 ? 'mesmo dia' : e.daysTo ~ ' dias depois' }}</span></p>
+                <div class="mt-3 grid grid-cols-3 gap-3 text-center">
+                    <div class="rounded-lg bg-gray-50 py-3">
+                        <p class="text-xs text-gray-500">CTL na prova</p>
+                        <p class="text-xl font-bold text-blue-600">{{ _self.signed(e.ctl) }}</p>
+                    </div>
+                    <div class="rounded-lg bg-gray-50 py-3">
+                        <p class="text-xs text-gray-500">TSB na prova</p>
+                        <p class="text-xl font-bold {{ e.tsb < -1 ? 'text-orange-500' : 'text-gray-700' }}">{{ _self.signed(e.tsb) }}</p>
+                    </div>
+                    <div class="rounded-lg bg-gray-50 py-3">
+                        <p class="text-xs text-gray-500">TSB projetado</p>
+                        <p class="text-xl font-bold {{ e.raceTsb >= 5 and e.raceTsb <= 25 ? 'text-emerald-600' : 'text-amber-600' }}">{{ _self.signed(e.raceTsb) }}</p>
+                    </div>
+                </div>
+                <p class="mt-2 text-xs text-gray-400">Diferença que esta sessão faz no dia da prova, considerando o restante do plano. TSB ideal na prova: +5 a +25.</p>
             </div>
         {% endif %}
     </div>
 
-    <div class="mt-4 flex items-center gap-3">
-        {{ include('training/_complete.html.twig') }}
-        <a href="{{ path('app_training_edit', {id: training.id}) }}"
-           class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
-            Editar
-        </a>
-        <form method="post" action="{{ path('app_training_delete', {id: training.id}) }}"
-              onsubmit="return confirm('Remover este treino?')">
-            <input type="hidden" name="_token" value="{{ csrf_token('delete-training-' ~ training.id) }}">
-            <button type="submit" class="text-sm text-red-500 hover:text-red-700 px-4 py-2 transition-colors">Remover</button>
-        </form>
+    {# Same-type history #}
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100">
+        <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+            <h2 class="font-semibold text-gray-800">Histórico — {{ type.name }}</h2>
+            <span class="text-xs text-gray-400">{{ a.same.count }} outra(s) sessão(ões)</span>
+        </div>
+        {% if a.same.recent is empty %}
+            <p class="px-6 py-8 text-center text-gray-400 text-sm">Nenhuma sessão realizada deste tipo ainda.</p>
+        {% else %}
+            <table class="w-full text-sm">
+                <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
+                    <tr>
+                        <th class="px-6 py-2 text-left">Data</th>
+                        <th class="px-3 py-2 text-right">Duração</th>
+                        <th class="px-3 py-2 text-right">Distância</th>
+                        <th class="px-3 py-2 text-right">Ritmo</th>
+                        <th class="px-6 py-2 text-right">TSS</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-50">
+                    {% for row in a.same.recent %}
+                        {% set t = row.training %}
+                        <tr class="{{ row.current ? 'bg-blue-50 font-semibold' : 'hover:bg-gray-50' }}">
+                            <td class="px-6 py-2">
+                                {% if row.current %}{{ t.date|date('d/m/Y') }}{% else %}
+                                    <a href="{{ path('app_training_show', {id: t.id}) }}" class="text-blue-600 hover:underline">{{ t.date|date('d/m/Y') }}</a>
+                                {% endif %}
+                            </td>
+                            <td class="px-3 py-2 text-right">{{ t.durationMinutes }} min</td>
+                            <td class="px-3 py-2 text-right">{% if t.distanceMeters > 0 %}{{ (t.distanceMeters / 1000)|number_format(1) }} km{% else %}—{% endif %}</td>
+                            <td class="px-3 py-2 text-right">{{ row.pace ?? '—' }}</td>
+                            <td class="px-6 py-2 text-right">{{ t.tss|number_format(0) }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
     </div>
+</div>
+
+{% if training.notes %}
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
+        <h2 class="font-semibold text-gray-800 mb-2">Observações</h2>
+        <p class="text-sm text-gray-700 whitespace-pre-line">{{ training.notes }}</p>
+    </div>
+{% endif %}
+
+<div class="flex items-center gap-3">
+    {{ include('training/_complete.html.twig') }}
+    <a href="{{ path('app_training_edit', {id: training.id}) }}"
+       class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+        Editar
+    </a>
+    <form method="post" action="{{ path('app_training_delete', {id: training.id}) }}"
+          onsubmit="return confirm('Remover este treino?')">
+        <input type="hidden" name="_token" value="{{ csrf_token('delete-training-' ~ training.id) }}">
+        <button type="submit" class="text-sm text-red-500 hover:text-red-700 px-4 py-2 transition-colors">Remover</button>
+    </form>
 </div>
 {% endblock %}
