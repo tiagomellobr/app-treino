@@ -1,0 +1,62 @@
+{% extends 'base.html.twig' %}
+{% block title %}Exportar dados{% endblock %}
+
+{% block body %}
+<div class="flex items-center justify-between mb-6">
+    <h1 class="text-2xl font-bold text-gray-900">Exportar dados</h1>
+    <a href="{{ path('app_export_download') }}"
+       class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+        Baixar JSON
+    </a>
+</div>
+
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+    <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+        <p class="text-xs uppercase tracking-wide text-gray-500">Treinos</p>
+        <p class="text-3xl font-bold text-blue-600">{{ trainingCount }}</p>
+        <p class="text-xs text-gray-500 mt-1">{{ doneCount }} realizados · {{ plannedCount }} planejados</p>
+    </div>
+    <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+        <p class="text-xs uppercase tracking-wide text-gray-500">Tipos de treino</p>
+        <p class="text-3xl font-bold text-emerald-600">{{ typeCount }}</p>
+    </div>
+    <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+        <p class="text-xs uppercase tracking-wide text-gray-500">Eventos</p>
+        <p class="text-3xl font-bold text-amber-500">{{ eventCount }}</p>
+    </div>
+    <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+        <p class="text-xs uppercase tracking-wide text-gray-500">Período</p>
+        <p class="text-sm font-medium text-gray-900 mt-2">
+            {% if firstDate %}
+                {{ firstDate|date('d/m/Y') }}<br>até {{ lastDate|date('d/m/Y') }}
+            {% else %}
+                —
+            {% endif %}
+        </p>
+    </div>
+</div>
+
+<div class="bg-white rounded-xl border border-gray-100 shadow-sm p-6 mb-6">
+    <h2 class="text-lg font-semibold text-gray-900 mb-2">O que vem no arquivo</h2>
+    <p class="text-sm text-gray-600 mb-4">
+        Um único arquivo JSON com todos os seus tipos de treino, treinos (realizados e planejados) e eventos.
+        O TSS é recalculado na importação a partir do Intensity Factor de cada tipo, então nada se perde.
+    </p>
+
+    <h3 class="text-sm font-semibold text-gray-900 mb-2">Levar para o app Android</h3>
+    <ol class="text-sm text-gray-600 space-y-1 list-decimal list-inside mb-4">
+        <li>Clique em <strong>Baixar JSON</strong>.</li>
+        <li>Transfira o arquivo para o celular (cabo, nuvem ou e-mail).</li>
+        <li>No app, abra <strong>Ajustes → Importar JSON</strong> e escolha o arquivo.</li>
+    </ol>
+    <p class="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3">
+        A importação no Android <strong>substitui</strong> todos os dados que estiverem no aplicativo.
+    </p>
+</div>
+
+<div class="bg-white rounded-xl border border-gray-100 shadow-sm p-6">
+    <h2 class="text-lg font-semibold text-gray-900 mb-2">Pela linha de comando</h2>
+    <p class="text-sm text-gray-600 mb-3">Mesmo arquivo, útil para backup automatizado:</p>
+    <pre class="bg-gray-900 text-gray-100 text-xs rounded-lg p-4 overflow-x-auto"><code>php bin/console app:export-json --email {{ app.user.email }} -o treino.json</code></pre>
+</div>
+{% endblock %}
